@@ -34,6 +34,32 @@ td button{min-height:40px;padding:2px 12px}
 canvas.ch{width:100%;height:130px}
 summary{font-weight:700;cursor:pointer;min-height:48px;color:var(--n)}
 footer{text-align:center;font-size:16px;padding:14px;color:#456}
+/* ===== 新增：虚拟模拟训练区（仅新增，不改动上方任何样式） ===== */
+.vs-card{--pk:#ffe8ef;--pk2:#f7b3c9;--pk3:#d9608a}
+.vs-wrap{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}
+@media(max-width:850px){.vs-wrap{grid-template-columns:1fr}}
+.vs-stage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#e3f6f9 0%,#fff 62%,var(--pk) 100%);border:2px solid #bfe9ef}
+#vsCv{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.vs-badges{position:absolute;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.vs-b{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:700;line-height:1.2;padding:4px 12px;border-radius:999px}
+.vs-b1{background:var(--c);color:#fff}
+.vs-b2{background:#fff;color:var(--pk3);border:2px solid var(--pk2)}
+.vs-b2 i{width:10px;height:10px;border-radius:50%;background:var(--pk3);animation:vsBlink 1s infinite}
+.vs-b2.pz{color:#6a7f99;border-color:#cde}.vs-b2.pz i{background:#e08a00;animation:none}
+.vs-b2.id{color:#6a7f99;border-color:#cde}.vs-b2.id i{background:#9bc;animation:none}
+@keyframes vsBlink{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.vs-b2 i{animation:none}}
+.vs-ex{margin:0 0 6px}.vs-ex small{display:block;color:#456;font-size:16px}.vs-ex b{font-size:24px;color:var(--n)}
+.vs-ang{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.vs-ang div{background:var(--l);border:2px solid transparent;border-radius:12px;padding:6px;text-align:center;font-size:17px}
+.vs-ang b{display:block;font-size:26px;color:var(--n)}
+.vs-ang .hot{background:var(--pk);border-color:var(--pk2)}.vs-ang .hot b{color:var(--pk3)}
+.vs-pl{display:flex;justify-content:space-between;align-items:baseline}
+.vs-pl b{font-size:22px;color:var(--n)}
+#vsPB{background:linear-gradient(90deg,var(--c),#f48fb1)}
+.vs-rep{font-weight:600;color:var(--n);margin:2px 0 10px}
+.vs-btn{min-height:44px;background:#fff;color:var(--n);border:2px solid var(--c)}
+.vs-note{margin:10px 0 0;font-size:16px;color:#456}
 </style></head><body>
 <header><h1 data-i="title"></h1>
 <div class="lg"><button onclick="sl(0)">简体中文</button><button onclick="sl(1)">English</button><button onclick="sl(2)">한국어</button></div></header>
@@ -71,7 +97,22 @@ footer{text-align:center;font-size:16px;padding:14px;color:#456}
 <div class="card" id="po" style="display:none"><h3 data-i="post"></h3>
 <div class="g"><input id="q_s" type="number" value="130"><input id="q_d" type="number" value="80"></div>
 <button onclick="sv()" data-i="save"></button></div>
-</div></div></section>
+</div></div>
+<!-- ===== 新增：虚拟模拟训练区（位于「AI 姿态训练」模块下方） ===== -->
+<div class="card vs-card" id="vsCard"><h3 id="vsT"></h3>
+<div class="vs-wrap">
+<div class="vs-stage"><canvas id="vsCv" width="480" height="360" role="img" aria-label="Virtual training figure"></canvas>
+<div class="vs-badges"><span class="vs-b vs-b1" id="vsB1"></span><span class="vs-b vs-b2 id" id="vsB2"><i></i><em id="vsB2t" style="font-style:normal"></em></span></div></div>
+<div class="vs-side">
+<p class="vs-ex"><small id="vsExL"></small><b id="vsEx"></b></p>
+<h3 id="vsAL"></h3>
+<div class="vs-ang"><div id="vsJ0"><span></span><b>--</b></div><div id="vsJ1"><span></span><b>--</b></div><div id="vsJ2"><span></span><b>--</b></div><div id="vsJ3"><span></span><b>--</b></div></div>
+<div class="vs-pl"><span id="vsPL"></span><b id="vsPV">0%</b></div><div class="bar"><i id="vsPB"></i></div>
+<div class="vs-rep" id="vsRep"></div>
+<button type="button" class="vs-btn" id="vsPrev"></button>
+<p class="vs-note" id="vsNote"></p>
+</div></div></div>
+</section>
 
 <section id="s3"><h2 data-i="n3x"></h2><div class="card" id="rc"></div></section>
 
@@ -271,4 +312,174 @@ function all(){
  if(!run)tip(L("good"));
 }
 assess(1);
-</script></body></html>
+</script>
+<!-- ===== 新增：虚拟模拟训练区脚本（只读取上方的 run / paused / sec / tgt / li，不修改它们） ===== -->
+<script>
+(function(){
+const $$=id=>document.getElementById(id);
+const VS={
+ title:["虚拟模拟训练 · 动作示范","Virtual Simulated Training · Demo","가상 시뮬레이션 훈련 · 동작 시범"],
+ b1:["虚拟模拟训练","Virtual simulation","가상 시뮬레이션 훈련"],
+ on:["动作识别中","Recognizing motion…","동작 인식 중"],
+ pz:["训练已暂停","Training paused","훈련 일시정지"],
+ id:["待机中 · 等待开始","Standby · waiting to start","대기 중 · 시작 대기"],
+ exl:["当前示范动作","Now demonstrating","현재 시범 동작"],
+ mv:[["上肢屈伸","躯干前倾","膝关节弯曲"],["Arm flexion / extension","Trunk forward lean","Knee flexion"],["상지 굴곡·신전","몸통 앞으로 기울이기","무릎 굽히기"]],
+ seat:["（坐姿）","(seated)","(좌식)"],
+ al:["当前关节角度","Current joint angles","현재 관절 각도"],
+ j:[["肩关节","Shoulder","어깨"],["肘关节","Elbow","팔꿈치"],["躯干前倾","Trunk lean","몸통 기울기"],["膝关节","Knee","무릎"]],
+ pg:["训练进度","Training progress","훈련 진행률"],
+ rep:["已完成动作 {n} 次","Reps completed: {n}","완료한 동작: {n}회"],
+ pv:["预览演示（无需摄像头）","Preview demo (no camera)","미리보기 (카메라 불필요)"],
+ pvx:["停止预览","Stop preview","미리보기 중지"],
+ note:["虚拟小人随上方训练的「开始 / 暂停 / 结束」同步运动，仅作动作示范。","The figure follows the Start / Pause / Finish controls above and is for demonstration only.","가상 인물은 위의 시작 / 일시정지 / 종료와 연동되며 시범용입니다."]
+};
+const PERIOD=5.6,EXM=[0,2,1,2,0],RAD=Math.PI/180,G={fl:318,L1:64,L2:62,TR:78,UA:48,FA:44,HR:17};
+let t=0,prev=false,wasRun=0,last=0,cur={lean:3,k:4,sh:8,el:12,sk:4},C={};
+const vc=$$("vsCv"),cx=vc.getContext("2d");
+
+function setTxt(id,v){if(C[id]!==v){C[id]=v;$$(id).textContent=v}}
+function setTxtSel(id,v){const e=$$(id).querySelector("span");if(C[id]!==v){C[id]=v;e.textContent=v}}
+function vsText(){C={};
+ setTxt("vsT",VS.title[li]);setTxt("vsB1",VS.b1[li]);setTxt("vsExL",VS.exl[li]);setTxt("vsAL",VS.al[li]);
+ setTxt("vsPL",VS.pg[li]);setTxt("vsNote",VS.note[li]);
+ for(let i=0;i<4;i++)setTxtSel("vsJ"+i,VS.j[li][i]);
+ pvBtn()}
+function pvBtn(){setTxt("vsPrev",prev?VS.pvx[li]:VS.pv[li])}
+$$("vsPrev").addEventListener("click",()=>{prev=!prev;if(prev)t=0;pvBtn()});
+
+/* 运动学：侧视，脚踝固定，用两段骨骼求髋位置 */
+function rig(p,seat){
+ const P={};
+ if(!seat){
+  const ax=205,ay=G.fl-8,phi=p.k*.45*RAD,psi=p.k*.55*RAD;
+  P.A=[ax,ay];P.K=[ax+G.L2*Math.sin(phi),ay-G.L2*Math.cos(phi)];P.H=[P.K[0]-G.L1*Math.sin(psi),P.K[1]-G.L1*Math.cos(psi)];P.fd=[1,0];
+ }else{
+  const th=p.sk*RAD;P.H=[170,G.fl-8-G.L2];P.K=[P.H[0]+G.L1,P.H[1]];
+  P.A=[P.K[0]+G.L2*Math.sin(th),P.K[1]+G.L2*Math.cos(th)];P.fd=[Math.cos(th),-Math.sin(th)];
+ }
+ const l=p.lean*RAD,d=[Math.sin(l),-Math.cos(l)];
+ P.S=[P.H[0]+G.TR*d[0],P.H[1]+G.TR*d[1]];P.N=[P.S[0]+12*d[0],P.S[1]+12*d[1]];
+ P.C=[P.S[0]+(12+G.HR+3)*d[0],P.S[1]+(12+G.HR+3)*d[1]];
+ const a=p.sh*RAD,b=(p.sh+p.el)*RAD;
+ P.E=[P.S[0]+G.UA*Math.sin(a),P.S[1]+G.UA*Math.cos(a)];
+ P.W=[P.E[0]+G.FA*Math.sin(b),P.E[1]+G.FA*Math.cos(b)];
+ P.b=[Math.sin(b),Math.cos(b)];
+ return P}
+const ang=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],w=[c[0]-b[0],c[1]-b[1]];return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/((Math.hypot(u[0],u[1])*Math.hypot(w[0],w[1]))||1))))/RAD};
+
+/* 三种动作的目标姿态，u∈[0,1] 为缓动相位 */
+function tgtPose(mv,u,seat){
+ if(mv==0)return{lean:3,k:4,sh:8+82*u,el:12+78*4*u*(1-u),sk:4};
+ if(mv==1)return{lean:4+34*u,k:4+4*u,sh:6+10*u,el:14,sk:4};
+ return seat?{lean:3,k:4,sh:8,el:14,sk:4+66*u}:{lean:6+22*u,k:6+54*u,sh:8+62*u,el:12,sk:4}}
+
+/* 绘制工具 */
+function ln(a,b,w,c){cx.strokeStyle=c;cx.lineWidth=w;cx.lineCap="round";cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}
+function limb(a,b,w,fill,edge,hi){ln(a,b,w+3,edge);ln(a,b,w,fill);if(hi){const o=w*.18;ln([a[0]-o,a[1]-o],[b[0]-o,b[1]-o],w*.3,"rgba(255,255,255,.5)")}}
+function chip(x,y,txt,col){cx.font="bold 14px system-ui,sans-serif";const w=cx.measureText(txt).width+14,h=22;
+ x=Math.max(w/2+4,Math.min(480-w/2-4,x));y=Math.max(h/2+4,Math.min(356-h/2,y));
+ cx.fillStyle="#fff";cx.strokeStyle=col;cx.lineWidth=2;cx.beginPath();
+ const l=x-w/2,tp=y-h/2,r=h/2;cx.moveTo(l+r,tp);cx.arcTo(l+w,tp,l+w,tp+h,r);cx.arcTo(l+w,tp+h,l,tp+h,r);cx.arcTo(l,tp+h,l,tp,r);cx.arcTo(l,tp,l+w,tp,r);cx.closePath();cx.fill();cx.stroke();
+ cx.fillStyle=col;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(txt,x,y+1)}
+function arcLab(a,b,c,txt){
+ const a1=Math.atan2(a[1]-b[1],a[0]-b[0]),a2=Math.atan2(c[1]-b[1],c[0]-b[0]);let d=a2-a1;
+ while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ cx.beginPath();cx.moveTo(b[0],b[1]);cx.arc(b[0],b[1],24,a1,a2,d<0);cx.closePath();cx.fillStyle="rgba(247,168,196,.38)";cx.fill();
+ cx.beginPath();cx.arc(b[0],b[1],24,a1,a2,d<0);cx.strokeStyle="#d9608a";cx.lineWidth=3;cx.stroke();
+ const m=a1+d/2;chip(b[0]+Math.cos(m)*50,b[1]+Math.sin(m)*50,txt,"#d9608a")}
+function floorBg(){
+ cx.fillStyle="rgba(14,159,181,.10)";cx.fillRect(0,G.fl,480,42);
+ cx.strokeStyle="rgba(14,159,181,.22)";cx.lineWidth=1;
+ for(let i=-8;i<=8;i++){cx.beginPath();cx.moveTo(240+i*34,G.fl);cx.lineTo(240+i*96,360);cx.stroke()}
+ [10,24,40].forEach(o=>{cx.beginPath();cx.moveTo(0,G.fl+o);cx.lineTo(480,G.fl+o);cx.stroke()});
+ cx.strokeStyle="rgba(14,159,181,.5)";cx.lineWidth=2;cx.beginPath();cx.moveTo(0,G.fl);cx.lineTo(480,G.fl);cx.stroke()}
+function chair(P){const x0=P.H[0]-52,y0=P.H[1]+14;
+ ln([x0+6,y0],[x0+6,G.fl+2],7,"#9fd3de");ln([x0+70,y0],[x0+70,G.fl+2],7,"#9fd3de");
+ ln([x0+6,y0],[x0+6,y0-96],8,"#9fd3de");limb([x0-2,y0],[x0+78,y0],10,"#cfeef4","#0e9fb5")}
+
+const SK="#ffd5e0",SKE="#eca3bb",FSK="#f2bccd",FSKE="#d996ae",CL="#19b2c8",CLE="#0b7f93",NV="#0b2e5a";
+function foot(A,fd,col){ln([A[0]-fd[0]*6,A[1]-fd[1]*6+3],[A[0]+fd[0]*20,A[1]+fd[1]*20+3],12,col)}
+
+function draw(P,st,mv,seat,now){
+ const s=vc.width/480;cx.setTransform(s,0,0,s,0,0);cx.clearRect(0,0,480,360);
+ floorBg();if(seat)chair(P);
+ cx.fillStyle="rgba(11,46,90,.13)";cx.beginPath();cx.ellipse(seat?215:P.A[0]+14,G.fl+6,seat?96:74,9,0,0,7);cx.fill();
+ const f=p=>[p[0]-10,p[1]],fa=p=>[p[0]-7,p[1]];
+ /* 远侧肢体（较暗，制造纵深） */
+ limb(f(P.H),f(P.K),16,FSK,FSKE);limb(f(P.K),f(P.A),14,FSK,FSKE);foot(f(P.A),P.fd,"#3a5c8a");
+ limb(fa(P.S),fa(P.E),12,FSK,FSKE);limb(fa(P.E),fa(P.W),10,FSK,FSKE);
+ /* 近侧腿 */
+ limb(P.H,P.K,18,SK,SKE,1);limb(P.K,P.A,15,SK,SKE,1);foot(P.A,P.fd,NV);
+ limb(P.H,[P.H[0]+(P.K[0]-P.H[0])*.5,P.H[1]+(P.K[1]-P.H[1])*.5],23,NV,"#071d3a");
+ /* 躯干、颈、头 */
+ limb(P.H,P.S,34,CL,CLE,1);
+ cx.fillStyle=NV;cx.beginPath();cx.arc(P.H[0],P.H[1],14,0,7);cx.fill();
+ ln(P.S,P.N,11,SK);
+ const g=cx.createRadialGradient(P.C[0]-5,P.C[1]-6,3,P.C[0],P.C[1],G.HR+2);g.addColorStop(0,"#fff4f7");g.addColorStop(1,"#ffc7d7");
+ cx.fillStyle=g;cx.strokeStyle=SKE;cx.lineWidth=2.5;cx.beginPath();cx.arc(P.C[0],P.C[1],G.HR,0,7);cx.fill();cx.stroke();
+ cx.fillStyle="#c9d6e6";cx.beginPath();cx.arc(P.C[0],P.C[1],G.HR+1,Math.PI*.62,Math.PI*1.85);cx.closePath();cx.fill();
+ cx.fillStyle="#0b2e5a";cx.beginPath();cx.arc(P.C[0]+8,P.C[1]-2,2.2,0,7);cx.fill();
+ cx.fillStyle="rgba(247,150,185,.55)";cx.beginPath();cx.arc(P.C[0]+8,P.C[1]+6,3.6,0,7);cx.fill();
+ /* 近侧手臂（在躯干之上） */
+ limb(P.S,P.E,13,SK,SKE,1);limb(P.E,P.W,11,SK,SKE,1);
+ limb(P.S,[P.S[0]+(P.E[0]-P.S[0])*.38,P.S[1]+(P.E[1]-P.S[1])*.38],18,CL,CLE);
+ cx.fillStyle=SK;cx.strokeStyle=SKE;cx.lineWidth=2;cx.beginPath();cx.arc(P.W[0]+P.b[0]*4,P.W[1]+P.b[1]*4,7,0,7);cx.fill();cx.stroke();
+
+ /* 动作识别叠加层 */
+ if(st!=="id"){
+  const pts=[P.A,P.K,P.H,P.S,P.E,P.W],xs=pts.map(p=>p[0]).concat(P.C[0]),ys=pts.map(p=>p[1]).concat(P.C[1]-G.HR);
+  const x0=Math.min(...xs)-30,x1=Math.max(...xs)+34,y0=Math.min(...ys)-14,y1=G.fl+4,b=14;
+  if(st==="on"){const y=y0+((now/1000/2.4)%1)*(y1-y0),gr=cx.createLinearGradient(0,y-24,0,y+24);
+   gr.addColorStop(0,"rgba(14,159,181,0)");gr.addColorStop(.5,"rgba(14,159,181,.30)");gr.addColorStop(1,"rgba(14,159,181,0)");
+   cx.fillStyle=gr;cx.fillRect(x0,y-24,x1-x0,48)}
+  cx.strokeStyle="#0e9fb5";cx.lineWidth=3;cx.lineCap="round";cx.lineJoin="round";
+  [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(c=>{cx.beginPath();cx.moveTo(c[0],c[1]+c[3]*b);cx.lineTo(c[0],c[1]);cx.lineTo(c[0]+c[2]*b,c[1]);cx.stroke()});
+  cx.strokeStyle="#19e3f5";cx.lineWidth=2.5;cx.beginPath();cx.moveTo(P.A[0],P.A[1]);[P.K,P.H,P.S,P.E,P.W].forEach(p=>cx.lineTo(p[0],p[1]));cx.stroke();
+  const hot=mv==0?[P.E,P.S]:mv==1?[P.H]:[P.K];
+  pts.forEach(p=>{const h=hot.indexOf(p)>=0;
+   if(h&&st==="on"){cx.strokeStyle="rgba(217,96,138,.55)";cx.lineWidth=2;cx.beginPath();cx.arc(p[0],p[1],10+5*Math.sin(now/200),0,7);cx.stroke()}
+   cx.fillStyle=h?"#f48fb1":"#fff";cx.strokeStyle=h?"#d9608a":"#0e9fb5";cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],5.5,0,7);cx.fill();cx.stroke()});
+  /* 角度弧线 */
+  if(mv==0){arcLab(P.S,P.E,P.W,Math.round(ang(P.S,P.E,P.W))+"°");arcLab(P.H,P.S,P.E,Math.round(ang(P.H,P.S,P.E))+"°")}
+  else if(mv==1){const V=[P.H[0],P.H[1]-46];cx.setLineDash([4,4]);ln(P.H,V,2,"rgba(217,96,138,.7)");cx.setLineDash([]);arcLab(V,P.H,P.S,Math.round(cur.lean)+"°")}
+  else arcLab(P.H,P.K,P.A,Math.round(ang(P.H,P.K,P.A))+"°");
+ }
+}
+
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ if(run&&prev){prev=false;pvBtn()}
+ if(run&&!wasRun)t=0;wasRun=run;
+ const live=run&&!paused,pv=!run&&prev,active=live||pv,st=active?"on":(run&&paused)?"pz":"id";
+ const ei=+($$("ex").value)||0,mv=EXM[ei]!==undefined?EXM[ei]:0,seat=plan().m=="seat";
+ if(!run&&!prev&&sec===0)t=0;
+ if(active)t+=dt;
+ const u=(1-Math.cos(2*Math.PI*t/PERIOD))/2;
+ if(st!=="pz"){const tg=tgtPose(mv,active?u:0,seat),k=1-Math.exp(-dt*(active?12:5));for(const key in cur)cur[key]+=(tg[key]-cur[key])*k}
+ const P=rig(cur,seat);
+ /* 文字与数值（带缓存，仅在变化时写 DOM） */
+ const b2=$$("vsB2"),cls="vs-b vs-b2 "+st;if(C.b2c!==cls){C.b2c=cls;b2.className=cls}
+ setTxt("vsB2t",VS[st][li]);
+ setTxt("vsEx",(D.p[li][ei]||"")+" · "+VS.mv[li][mv]+(seat&&mv!=1?"":"")+(seat?VS.seat[li]:""));
+ const vals=[Math.round(ang(P.H,P.S,P.E))+"°",Math.round(ang(P.S,P.E,P.W))+"°",Math.round(cur.lean)+"°",Math.round(ang(P.H,P.K,P.A))+"°"];
+ const hotIdx=mv==0?[0,1]:mv==1?[2]:[3];
+ for(let i=0;i<4;i++){const e=$$("vsJ"+i),b=e.querySelector("b");if(C["v"+i]!==vals[i]){C["v"+i]=vals[i];b.textContent=vals[i]}
+  const h=hotIdx.indexOf(i)>=0;if(C["h"+i]!==h){C["h"+i]=h;e.classList.toggle("hot",h)}}
+ let pr=(!run&&prev)?((t/PERIOD)%10)/10:Math.min(1,sec/(Math.max(1,tgt)*60));
+ const pct=Math.round(pr*100)+"%";setTxt("vsPV",pct);if(C.pw!==pct){C.pw=pct;$$("vsPB").style.width=pct}
+ setTxt("vsRep",VS.rep[li].replace("{n}",Math.floor(t/PERIOD)));
+ /* 画面 */
+ const w=vc.clientWidth;if(!w)return;
+ const d=Math.min(2,window.devicePixelRatio||1),W=Math.round(w*d),Hh=Math.round(w*.75*d);
+ if(vc.width!==W||vc.height!==Hh){vc.width=W;vc.height=Hh}
+ draw(P,st,mv,seat,now)
+}
+
+/* 语言切换：包装原有 all()，在其后同步刷新新增区文字（不改动原函数） */
+const _all=all;all=function(){_all.apply(this,arguments);vsText()};
+vsText();requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
